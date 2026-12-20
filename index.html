@@ -1,0 +1,1077 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Catapult Studio — Parametric Slingshot Maker</title>
+  <style>
+    :root {
+      --bg: #0b0f14;
+      --panel: #121821;
+      --panel-2: #18202c;
+      --border: #263242;
+      --text: #e8eef5;
+      --muted: #8fa0b5;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.14);
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --err: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      overflow: hidden;
+    }
+    .app {
+      display: grid;
+      grid-template-columns: 356px 1fr;
+      height: 100vh;
+    }
+    aside {
+      background: var(--panel);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+    .brand {
+      padding: 16px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 1rem;
+      letter-spacing: -0.01em;
+    }
+    .brand .tag {
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: var(--accent);
+      background: var(--accent-soft);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      padding: 3px 8px;
+      border-radius: 999px;
+    }
+    .controls {
+      padding: 14px 16px 20px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      flex: 1;
+    }
+    .presets {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+    .preset-btn {
+      padding: 7px 6px;
+      font-size: 0.75rem;
+      border-radius: 8px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      cursor: pointer;
+      font-weight: 600;
+    }
+    .preset-btn:hover, .preset-btn.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: #fff;
+    }
+    details.section {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    details.section > summary {
+      list-style: none;
+      cursor: pointer;
+      padding: 10px 12px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      user-select: none;
+    }
+    details.section > summary::-webkit-details-marker { display: none; }
+    details.section[open] > summary { border-bottom: 1px solid var(--border); color: var(--text); }
+    .section-body {
+      padding: 11px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .param {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 4px 8px;
+      align-items: center;
+    }
+    .param label {
+      font-size: 0.8rem;
+      color: var(--text);
+    }
+    .param .val {
+      font-size: 0.76rem;
+      color: var(--accent);
+      font-variant-numeric: tabular-nums;
+      font-weight: 600;
+    }
+    .param input[type="range"] {
+      grid-column: 1 / -1;
+      width: 100%;
+      margin: 0;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.8rem;
+      color: var(--text);
+      padding-top: 2px;
+    }
+    .export-bar {
+      padding: 12px 16px;
+      border-top: 1px solid var(--border);
+      background: var(--panel);
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    button.action {
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      border-radius: 9px;
+      padding: 10px 12px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: border-color 0.15s, transform 0.05s;
+    }
+    button.action:hover { border-color: var(--accent); }
+    button.action:active { transform: translateY(1px); }
+    button.primary {
+      background: var(--accent);
+      color: #05111a;
+      border-color: var(--accent);
+    }
+    button.secondary-row { grid-column: 1 / -1; font-size: 0.76rem; padding: 7px; color: var(--muted); }
+
+    main {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      position: relative;
+    }
+    .hud-top {
+      position: absolute;
+      top: 14px;
+      left: 14px;
+      right: 14px;
+      z-index: 10;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: space-between;
+      pointer-events: none;
+    }
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      pointer-events: auto;
+    }
+    .pill {
+      background: rgba(18, 24, 33, 0.88);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 7px 11px;
+      font-size: 0.77rem;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .pill b { font-variant-numeric: tabular-nums; color: var(--ok); }
+    .pill.status-warn b { color: var(--warn); }
+    .pill.status-err b { color: var(--err); }
+    .view-btns {
+      display: flex;
+      gap: 4px;
+      background: rgba(18, 24, 33, 0.88);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 3px;
+      pointer-events: auto;
+    }
+    .view-btns button {
+      background: transparent;
+      border: 0;
+      color: var(--muted);
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 5px 9px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .view-btns button.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+    #viewport {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .hud-bottom {
+      position: absolute;
+      bottom: 14px;
+      left: 14px;
+      background: rgba(18, 24, 33, 0.85);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 0.73rem;
+      color: var(--muted);
+      pointer-events: none;
+    }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div class="app">
+    <aside>
+      <div class="brand">
+        <div>
+          <h1>Catapult Studio</h1>
+        </div>
+        <span class="tag">TPU / CAD</span>
+      </div>
+
+      <div class="controls">
+        <div class="presets">
+          <button class="preset-btn active" data-preset="tpu95a">TPU 95A</button>
+          <button class="preset-btn" data-preset="pocket">Pocket TTF</button>
+          <button class="preset-btn" data-preset="heavy">Heavy Frame</button>
+        </div>
+
+        <details class="section" open>
+          <summary>Fork &amp; Throat</summary>
+          <div class="section-body">
+            <div class="param">
+              <label for="forkSpread">Fork Spread (outer)</label><span class="val" id="v_forkSpread"></span>
+              <input type="range" id="forkSpread" min="65" max="135" step="0.5" value="96" />
+            </div>
+            <div class="param">
+              <label for="forkWidth">Fork Tip Width</label><span class="val" id="v_forkWidth"></span>
+              <input type="range" id="forkWidth" min="14" max="34" step="0.5" value="22" />
+            </div>
+            <div class="param">
+              <label for="forkHeight">Fork Height</label><span class="val" id="v_forkHeight"></span>
+              <input type="range" id="forkHeight" min="45" max="115" step="0.5" value="76" />
+            </div>
+            <div class="param">
+              <label for="throatR">Throat Radius</label><span class="val" id="v_throatR"></span>
+              <input type="range" id="throatR" min="12" max="36" step="0.5" value="22" />
+            </div>
+          </div>
+        </details>
+
+        <details class="section" open>
+          <summary>Grip &amp; Ergonomics</summary>
+          <div class="section-body">
+            <div class="param">
+              <label for="handleLen">Handle Length</label><span class="val" id="v_handleLen"></span>
+              <input type="range" id="handleLen" min="65" max="135" step="0.5" value="95" />
+            </div>
+            <div class="param">
+              <label for="handleW">Handle Width</label><span class="val" id="v_handleW"></span>
+              <input type="range" id="handleW" min="24" max="46" step="0.5" value="32" />
+            </div>
+            <div class="param">
+              <label for="flare">Palm Flare</label><span class="val" id="v_flare"></span>
+              <input type="range" id="flare" min="0" max="12" step="0.5" value="5" />
+            </div>
+            <div class="param">
+              <label for="lanyardD">Lanyard Hole Ø</label><span class="val" id="v_lanyardD"></span>
+              <input type="range" id="lanyardD" min="0" max="12" step="0.5" value="6" />
+            </div>
+          </div>
+        </details>
+
+        <details class="section" open>
+          <summary>Band Slots &amp; Extrusion</summary>
+          <div class="section-body">
+            <div class="param">
+              <label for="thickness">Frame Thickness</label><span class="val" id="v_thickness"></span>
+              <input type="range" id="thickness" min="10" max="28" step="0.5" value="18" />
+            </div>
+            <div class="param">
+              <label for="bevelSize">Edge Bevel</label><span class="val" id="v_bevelSize"></span>
+              <input type="range" id="bevelSize" min="0.4" max="3.0" step="0.2" value="1.4" />
+            </div>
+            <div class="param">
+              <label for="slotW">Band Slot Width</label><span class="val" id="v_slotW"></span>
+              <input type="range" id="slotW" min="0" max="9" step="0.5" value="3.5" />
+            </div>
+            <div class="param">
+              <label for="slotDepth">Band Slot Depth</label><span class="val" id="v_slotDepth"></span>
+              <input type="range" id="slotDepth" min="4" max="16" step="0.5" value="9" />
+            </div>
+            <div class="param">
+              <label for="fillet">Corner Fillet</label><span class="val" id="v_fillet"></span>
+              <input type="range" id="fillet" min="2" max="10" step="0.5" value="5" />
+            </div>
+            <div class="param">
+              <label for="density">TPU Density (g/cm³)</label><span class="val" id="v_density"></span>
+              <input type="range" id="density" min="1.10" max="1.32" step="0.01" value="1.21" />
+            </div>
+            <div class="toggle-row">
+              <label for="wireframe">Wireframe Overlay</label>
+              <input type="checkbox" id="wireframe" />
+            </div>
+          </div>
+        </details>
+
+        <details class="section" open>
+          <summary>TPU Band Assembly</summary>
+          <div class="section-body">
+            <div class="toggle-row">
+              <label for="bandEnabled">Include TPU Band</label>
+              <input type="checkbox" id="bandEnabled" checked />
+            </div>
+            <div class="toggle-row">
+              <label for="bandFlatBed">Lay Flat on Print Bed</label>
+              <input type="checkbox" id="bandFlatBed" checked />
+            </div>
+            <div class="param">
+              <label for="bandDraw">Draw Pullback</label><span class="val" id="v_bandDraw"></span>
+              <input type="range" id="bandDraw" min="0" max="140" step="2" value="28" />
+            </div>
+            <div class="param">
+              <label for="bandWidth">Strap Width</label><span class="val" id="v_bandWidth"></span>
+              <input type="range" id="bandWidth" min="6" max="20" step="0.5" value="12" />
+            </div>
+            <div class="param">
+              <label for="bandThick">TPU Wall Thickness</label><span class="val" id="v_bandThick"></span>
+              <input type="range" id="bandThick" min="1.6" max="4.5" step="0.1" value="2.4" />
+            </div>
+            <div class="param">
+              <label for="pouchLen">Pouch Length</label><span class="val" id="v_pouchLen"></span>
+              <input type="range" id="pouchLen" min="22" max="62" step="1" value="38" />
+            </div>
+            <div class="toggle-row">
+              <label for="bandExport">Include Band in Exports</label>
+              <input type="checkbox" id="bandExport" checked />
+            </div>
+          </div>
+        </details>
+      </div>
+
+      <div class="export-bar">
+        <button class="action primary" id="exportStl">Export STL</button>
+        <button class="action" id="exportScad">Export .SCAD</button>
+        <button class="action secondary-row" id="resetBtn">Reset Parameters</button>
+      </div>
+    </aside>
+
+    <main>
+      <div class="hud-top">
+        <div class="pill-row">
+          <div class="pill">Gap <b id="m_gap">—</b></div>
+          <div class="pill">Vol <b id="m_vol">—</b></div>
+          <div class="pill">Est. Mass <b id="m_mass">—</b></div>
+          <div class="pill" id="m_status_pill">DFM <b id="m_status">—</b></div>
+        </div>
+        <div class="view-btns">
+          <button class="active" data-cam="iso">Iso</button>
+          <button data-cam="front">Front</button>
+          <button data-cam="side">Side</button>
+          <button data-cam="top">Top</button>
+        </div>
+      </div>
+
+      <canvas id="viewport"></canvas>
+      <div class="hud-bottom">Drag to orbit · Scroll to zoom · Right-drag to pan · Units: mm</div>
+    </main>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { STLExporter } from 'three/addons/exporters/STLExporter.js';
+
+    const PRESETS = {
+      tpu95a: { forkSpread: 96, forkWidth: 22, forkHeight: 76, throatR: 22, handleLen: 95, handleW: 32, flare: 5, lanyardD: 6, thickness: 18, bevelSize: 1.4, slotW: 3.5, slotDepth: 9, fillet: 5, density: 1.21, bandDraw: 28, bandWidth: 12, bandThick: 2.4, pouchLen: 38 },
+      pocket: { forkSpread: 78, forkWidth: 18, forkHeight: 62, throatR: 17, handleLen: 76, handleW: 28, flare: 3, lanyardD: 5, thickness: 14, bevelSize: 1.0, slotW: 3.0, slotDepth: 7, fillet: 4, density: 1.20, bandDraw: 22, bandWidth: 10, bandThick: 2.0, pouchLen: 32 },
+      heavy:  { forkSpread: 112, forkWidth: 27, forkHeight: 90, throatR: 27, handleLen: 112, handleW: 38, flare: 8, lanyardD: 7.5, thickness: 22, bevelSize: 1.8, slotW: 4.5, slotDepth: 11, fillet: 6.5, density: 1.23, bandDraw: 36, bandWidth: 15, bandThick: 2.8, pouchLen: 44 }
+    };
+
+    const PARAM_IDS = Object.keys(PRESETS.tpu95a);
+
+    function readParams() {
+      const p = {};
+      for (const id of PARAM_IDS) {
+        const el = document.getElementById(id);
+        p[id] = parseFloat(el.value);
+        const unit = id === 'density' ? ' g/cm³' : ' mm';
+        document.getElementById('v_' + id).textContent = p[id] + unit;
+      }
+      p.bandEnabled = document.getElementById('bandEnabled').checked;
+      p.bandFlatBed = document.getElementById('bandFlatBed').checked;
+      p.bandExport = document.getElementById('bandExport').checked;
+      return p;
+    }
+
+    function roundedRectShape(w, h, r) {
+      const hw = w * 0.5;
+      const hh = h * 0.5;
+      const rad = Math.min(r, hw * 0.45, hh * 0.45);
+      const s = new THREE.Shape();
+      s.moveTo(-hw + rad, -hh);
+      s.lineTo(hw - rad, -hh);
+      s.quadraticCurveTo(hw, -hh, hw, -hh + rad);
+      s.lineTo(hw, hh - rad);
+      s.quadraticCurveTo(hw, hh, hw - rad, hh);
+      s.lineTo(-hw + rad, hh);
+      s.quadraticCurveTo(-hw, hh, -hw, hh - rad);
+      s.lineTo(-hw, -hh + rad);
+      s.quadraticCurveTo(-hw, -hh, -hw + rad, -hh);
+      return s;
+    }
+
+    function buildPrintableTpuBandGeometry(p, frameCenterOffset) {
+      const halfSpread = p.forkSpread / 2;
+      const fw = p.forkWidth;
+      const anchorX = halfSpread - fw * 0.5;
+      const slotDepth = p.slotW > 0.5 && p.slotDepth > 0 ? p.slotDepth : 6;
+      const anchorY = p.forkHeight - slotDepth * 0.45;
+      const bt = Math.max(1.6, p.bandThick);
+      const bw = Math.max(6, p.bandWidth);
+      const eyeOuterR = Math.max(fw * 0.44, bw * 0.48);
+      const eyeInnerR = Math.max(2.2, Math.min(p.slotW * 0.65, eyeOuterR * 0.45));
+
+      const parts = [];
+
+      // 1. Twin anchor collars + tapered TPU straps + ribbed pouch (single printable sheet in XY)
+      const pouchHalf = p.pouchLen * 0.5;
+      const strapSpan = Math.max(26, 36 + p.bandDraw * 0.55);
+      const yBase = anchorY;
+      const yPouch = yBase - strapSpan;
+
+      for (const side of [-1, 1]) {
+        const ax = side * anchorX;
+        const px = side * Math.max(10, pouchHalf - 4);
+
+        // Anchor collar around fork tip
+        const collar = new THREE.Shape();
+        collar.absarc(ax, yBase, eyeOuterR, 0, Math.PI * 2, false);
+        const collarHole = new THREE.Path();
+        collarHole.absarc(ax, yBase, eyeInnerR, 0, Math.PI * 2, true);
+        collar.holes.push(collarHole);
+
+        const collarGeo = new THREE.ExtrudeGeometry(collar, {
+          depth: bt,
+          bevelEnabled: true,
+          bevelThickness: Math.min(0.45, bt * 0.18),
+          bevelSize: Math.min(0.45, bt * 0.18),
+          bevelSegments: 2,
+          curveSegments: 24
+        });
+        collarGeo.translate(0, 0, -bt * 0.5);
+        parts.push(collarGeo);
+
+        // Tapered & slightly curved TPU strap (wide at fork, narrower at pouch)
+        const wStart = bw * 0.52;
+        const wEnd = bw * 0.36;
+        const curveOffset = side * Math.min(8, p.flare * 0.7 + 2);
+        const strap = new THREE.Shape();
+        strap.moveTo(ax - wStart, yBase - eyeOuterR * 0.4);
+        strap.quadraticCurveTo(
+          (ax + px) * 0.5 + curveOffset,
+          (yBase + yPouch) * 0.5,
+          px - wEnd,
+          yPouch + 4
+        );
+        strap.lineTo(px + wEnd, yPouch + 4);
+        strap.quadraticCurveTo(
+          (ax + px) * 0.5 + curveOffset + side * (wStart - wEnd),
+          (yBase + yPouch) * 0.5,
+          ax + wStart,
+          yBase - eyeOuterR * 0.4
+        );
+        strap.closePath();
+
+        const strapGeo = new THREE.ExtrudeGeometry(strap, {
+          depth: bt,
+          bevelEnabled: true,
+          bevelThickness: Math.min(0.4, bt * 0.16),
+          bevelSize: Math.min(0.4, bt * 0.16),
+          bevelSegments: 2
+        });
+        strapGeo.translate(0, 0, -bt * 0.5);
+        parts.push(strapGeo);
+      }
+
+      // Contoured pouch with rounded ends & grip ribs
+      const pouchShape = roundedRectShape(p.pouchLen, Math.max(12, bw * 1.15), Math.min(7, bw * 0.45));
+      const pouchGeo = new THREE.ExtrudeGeometry(pouchShape, {
+        depth: bt * 1.15,
+        bevelEnabled: true,
+        bevelThickness: Math.min(0.5, bt * 0.2),
+        bevelSize: Math.min(0.5, bt * 0.2),
+        bevelSegments: 2
+      });
+      pouchGeo.translate(0, yPouch, -(bt * 1.15) * 0.5);
+      parts.push(pouchGeo);
+
+      // Raised TPU grip ridges on pouch
+      const ribCount = 5;
+      const ribSpacing = Math.max(3.5, (p.pouchLen * 0.65) / ribCount);
+      for (let i = 0; i < ribCount; i++) {
+        const rx = -((ribCount - 1) * ribSpacing) * 0.5 + i * ribSpacing;
+        const rib = roundedRectShape(1.5, Math.max(7, bw * 0.72), 0.6);
+        const ribGeo = new THREE.ExtrudeGeometry(rib, {
+          depth: bt * 0.45,
+          bevelEnabled: false
+        });
+        ribGeo.translate(rx, yPouch, bt * 0.55);
+        parts.push(ribGeo);
+      }
+
+      const merged = mergeGeometries(parts);
+      parts.forEach((g) => g.dispose());
+
+      if (!p.bandFlatBed) {
+        // Arc the TPU band forward/backward around the forks for an assembled visual check
+        const pos = merged.attributes.position;
+        const zArc = -p.thickness * 0.6 - p.bandDraw * 0.45;
+        for (let i = 0; i < pos.count; i++) {
+          const y = pos.getY(i);
+          const t = Math.max(0, Math.min(1, (yBase - y) / Math.max(1, strapSpan)));
+          const smoothT = t * t * (3 - 2 * t);
+          pos.setZ(i, pos.getZ(i) + zArc * smoothT);
+        }
+        pos.needsUpdate = true;
+      } else {
+        // Offset cleanly beside the frame on the Z/X plane so it prints flat with zero supports
+        merged.translate(0, 0, p.thickness * 0.5 + bt + 6);
+      }
+
+      merged.translate(frameCenterOffset.x, frameCenterOffset.y, frameCenterOffset.z);
+      merged.computeVertexNormals();
+      return merged;
+    }
+
+    function mergeGeometries(geometries) {
+      const nonIndexed = geometries.map((g) => (g.index ? g.toNonIndexed() : g.clone()));
+      let totalVerts = 0;
+      for (const g of nonIndexed) totalVerts += g.attributes.position.count;
+
+      const positions = new Float32Array(totalVerts * 3);
+      const normals = new Float32Array(totalVerts * 3);
+      let offset = 0;
+      for (const g of nonIndexed) {
+        g.computeVertexNormals();
+        const pos = g.attributes.position.array;
+        const norm = g.attributes.normal.array;
+        positions.set(pos, offset * 3);
+        normals.set(norm, offset * 3);
+        offset += g.attributes.position.count;
+        g.dispose();
+      }
+
+      const out = new THREE.BufferGeometry();
+      out.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      out.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
+      return out;
+    }
+
+    function buildShape(p) {
+      const halfSpread = p.forkSpread / 2;
+      const fw = p.forkWidth;
+      const fh = p.forkHeight;
+      const innerX = halfSpread - fw;
+      const r = Math.min(p.fillet, fw * 0.42);
+      const hw = p.handleW / 2;
+      const hl = p.handleLen;
+      const throatFloorY = -Math.max(10, p.throatR * 0.55);
+      const shoulderY = throatFloorY - Math.min(18, hl * 0.2);
+      const pommelY = -(throatFloorY * -1 + hl);
+
+      const shape = new THREE.Shape();
+      shape.moveTo(0, pommelY);
+      shape.lineTo(-hw + r, pommelY);
+      shape.quadraticCurveTo(-hw, pommelY, -hw, pommelY + r);
+      shape.quadraticCurveTo(-hw - p.flare, (pommelY + shoulderY) * 0.5, -halfSpread, shoulderY);
+      shape.lineTo(-halfSpread, fh - r);
+
+      const hasSlot = p.slotW > 0.5 && p.slotDepth > 0;
+      if (hasSlot) {
+        const slotCenter = -halfSpread + fw * 0.5;
+        const sw = p.slotW * 0.5;
+        shape.quadraticCurveTo(-halfSpread, fh, -halfSpread + r, fh);
+        shape.lineTo(slotCenter - sw, fh);
+        shape.lineTo(slotCenter - sw, fh - p.slotDepth);
+        shape.quadraticCurveTo(slotCenter, fh - p.slotDepth - sw * 1.2, slotCenter + sw, fh - p.slotDepth);
+        shape.lineTo(slotCenter + sw, fh);
+        shape.lineTo(-innerX - r, fh);
+        shape.quadraticCurveTo(-innerX, fh, -innerX, fh - r);
+      } else {
+        shape.quadraticCurveTo(-halfSpread, fh, -halfSpread + r, fh);
+        shape.lineTo(-innerX - r, fh);
+        shape.quadraticCurveTo(-innerX, fh, -innerX, fh - r);
+      }
+
+      shape.lineTo(-innerX, p.throatR * 0.35);
+      shape.quadraticCurveTo(-innerX, throatFloorY, 0, throatFloorY);
+      shape.quadraticCurveTo(innerX, throatFloorY, innerX, p.throatR * 0.35);
+
+      shape.lineTo(innerX, fh - r);
+      shape.quadraticCurveTo(innerX, fh, innerX + r, fh);
+
+      if (hasSlot) {
+        const slotCenter = halfSpread - fw * 0.5;
+        const sw = p.slotW * 0.5;
+        shape.lineTo(slotCenter - sw, fh);
+        shape.lineTo(slotCenter - sw, fh - p.slotDepth);
+        shape.quadraticCurveTo(slotCenter, fh - p.slotDepth - sw * 1.2, slotCenter + sw, fh - p.slotDepth);
+        shape.lineTo(slotCenter + sw, fh);
+        shape.lineTo(halfSpread - r, fh);
+        shape.quadraticCurveTo(halfSpread, fh, halfSpread, fh - r);
+      } else {
+        shape.quadraticCurveTo(halfSpread, fh, halfSpread, fh - r);
+      }
+
+      shape.lineTo(halfSpread, shoulderY);
+      shape.quadraticCurveTo(hw + p.flare, (pommelY + shoulderY) * 0.5, hw, pommelY + r);
+      shape.quadraticCurveTo(hw, pommelY, hw - r, pommelY);
+      shape.closePath();
+
+      if (p.lanyardD >= 2) {
+        const hole = new THREE.Path();
+        const holeY = pommelY + Math.max(12, p.lanyardD * 1.5);
+        hole.absarc(0, holeY, p.lanyardD / 2, 0, Math.PI * 2, true);
+        shape.holes.push(hole);
+      }
+
+      return shape;
+    }
+
+    function computeSignedVolumeMm3(geometry) {
+      const pos = geometry.attributes.position;
+      const index = geometry.index;
+      const v0 = new THREE.Vector3(), v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), cross = new THREE.Vector3();
+      let vol6 = 0;
+
+      if (index) {
+        for (let i = 0; i < index.count; i += 3) {
+          v0.fromBufferAttribute(pos, index.getX(i));
+          v1.fromBufferAttribute(pos, index.getX(i + 1));
+          v2.fromBufferAttribute(pos, index.getX(i + 2));
+          cross.crossVectors(v1, v2);
+          vol6 += v0.dot(cross);
+        }
+      } else {
+        for (let i = 0; i < pos.count; i += 3) {
+          v0.fromBufferAttribute(pos, i);
+          v1.fromBufferAttribute(pos, i + 1);
+          v2.fromBufferAttribute(pos, i + 2);
+          cross.crossVectors(v1, v2);
+          vol6 += v0.dot(cross);
+        }
+      }
+      return Math.abs(vol6) / 6;
+    }
+
+    const canvas = document.getElementById('viewport');
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.05;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0b0f14);
+
+    const camera = new THREE.PerspectiveCamera(38, 1, 0.5, 2000);
+    camera.position.set(170, 120, 210);
+
+    const controls = new OrbitControls(camera, canvas);
+    controls.enableDamping = true;
+    controls.target.set(0, -10, 0);
+
+    scene.add(new THREE.HemisphereLight(0xdbeafe, 0x1e293b, 0.9));
+    const keyLight = new THREE.DirectionalLight(0xffffff, 1.8);
+    keyLight.position.set(140, 220, 180);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.set(2048, 2048);
+    scene.add(keyLight);
+
+    const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.65);
+    rimLight.position.set(-160, -80, -120);
+    scene.add(rimLight);
+
+    const grid = new THREE.GridHelper(320, 32, 0x2b3a4e, 0x17202c);
+    grid.position.y = -115;
+    scene.add(grid);
+
+    const material = new THREE.MeshStandardMaterial({
+      color: 0x1e88c7,
+      roughness: 0.52,
+      metalness: 0.08
+    });
+
+    const bandMaterial = new THREE.MeshStandardMaterial({
+      color: 0xf59e0b,
+      roughness: 0.68,
+      metalness: 0.04
+    });
+
+    const wireMat = new THREE.MeshBasicMaterial({
+      color: 0x7dd3fc,
+      wireframe: true,
+      transparent: true,
+      opacity: 0.25
+    });
+
+    let mesh = null;
+    let bandMesh = null;
+    let wireMesh = null;
+    let currentParams = readParams();
+
+    function rebuild() {
+      currentParams = readParams();
+      const p = currentParams;
+      const shape = buildShape(p);
+      const bevel = Math.min(p.bevelSize, p.thickness * 0.22);
+      const depth = Math.max(2, p.thickness - bevel * 2);
+
+      const geom = new THREE.ExtrudeGeometry(shape, {
+        depth,
+        bevelEnabled: bevel > 0.05,
+        bevelThickness: bevel,
+        bevelSize: bevel,
+        bevelSegments: 4,
+        curveSegments: 24
+      });
+      geom.computeBoundingBox();
+      const center = new THREE.Vector3();
+      geom.boundingBox.getCenter(center);
+      const offset = center.clone().negate();
+      geom.translate(offset.x, offset.y, offset.z);
+      geom.computeVertexNormals();
+
+      if (mesh) {
+        scene.remove(mesh);
+        mesh.geometry.dispose();
+      }
+      if (bandMesh) {
+        scene.remove(bandMesh);
+        bandMesh.geometry.dispose();
+      }
+      if (wireMesh) {
+        scene.remove(wireMesh);
+      }
+
+      mesh = new THREE.Mesh(geom, material);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      scene.add(mesh);
+
+      if (p.bandEnabled) {
+        const bandGeom = buildPrintableTpuBandGeometry(p, offset);
+        bandMesh = new THREE.Mesh(bandGeom, bandMaterial);
+        bandMesh.castShadow = true;
+        bandMesh.receiveShadow = true;
+        scene.add(bandMesh);
+      }
+
+      wireMesh = new THREE.Mesh(geom, wireMat);
+      wireMesh.visible = document.getElementById('wireframe').checked;
+      scene.add(wireMesh);
+
+      const innerGap = p.forkSpread - 2 * p.forkWidth;
+      const frameVolCm3 = computeSignedVolumeMm3(geom) / 1000;
+      const bandVolCm3 = bandMesh ? computeSignedVolumeMm3(bandMesh.geometry) / 1000 : 0;
+      const totalVolCm3 = frameVolCm3 + (p.bandExport ? bandVolCm3 : 0);
+      const massG = totalVolCm3 * p.density;
+
+      document.getElementById('m_gap').textContent = innerGap.toFixed(1) + ' mm';
+      document.getElementById('m_vol').textContent = totalVolCm3.toFixed(1) + ' cm³';
+      document.getElementById('m_mass').textContent = massG.toFixed(1) + ' g';
+
+      const pill = document.getElementById('m_status_pill');
+      const statusEl = document.getElementById('m_status');
+      pill.classList.remove('status-warn', 'status-err');
+      if (innerGap < 20) {
+        pill.classList.add('status-err');
+        statusEl.textContent = 'Tight Gap';
+      } else if (p.forkWidth < 17 || p.bandThick < 1.6) {
+        pill.classList.add('status-warn');
+        statusEl.textContent = 'Thin TPU';
+      } else {
+        statusEl.textContent = 'Print Ready';
+      }
+    }
+
+    function generateOpenScad(p) {
+      const halfSpread = p.forkSpread / 2;
+      const innerX = halfSpread - p.forkWidth;
+      const r = Math.min(p.fillet, p.forkWidth * 0.42);
+      const bevel = Math.min(p.bevelSize, p.thickness * 0.22);
+      const coreDepth = Math.max(1, p.thickness - bevel * 2);
+      const anchorX = halfSpread - p.forkWidth * 0.5;
+      const slotDepth = p.slotW > 0.5 && p.slotDepth > 0 ? p.slotDepth : 6;
+      const anchorY = p.forkHeight - slotDepth * 0.45;
+      const strapSpan = Math.max(26, 36 + p.bandDraw * 0.55);
+      const eyeOuterR = Math.max(p.forkWidth * 0.44, p.bandWidth * 0.48);
+      const eyeInnerR = Math.max(2.2, Math.min(p.slotW * 0.65, eyeOuterR * 0.45));
+
+      return `// Generated by Catapult Studio (units: mm)
+// Printable TPU frame + flat-bed TPU band/pouch assembly (support-free)
+
+fork_spread  = ${p.forkSpread};
+fork_width   = ${p.forkWidth};
+fork_height  = ${p.forkHeight};
+throat_r     = ${p.throatR};
+handle_len   = ${p.handleLen};
+handle_width = ${p.handleW};
+flare        = ${p.flare};
+lanyard_d    = ${p.lanyardD};
+thickness    = ${p.thickness};
+bevel_size   = ${bevel.toFixed(2)};
+slot_w       = ${p.slotW};
+slot_depth   = ${p.slotDepth};
+fillet_r     = ${r.toFixed(2)};
+
+include_band  = ${p.bandExport ? 'true' : 'false'};
+band_flat_bed = ${p.bandFlatBed ? 'true' : 'false'};
+band_draw     = ${p.bandDraw};
+band_width    = ${p.bandWidth};
+band_thick    = ${Math.max(1.6, p.bandThick)};
+pouch_len     = ${p.pouchLen};
+$fn = 48;
+
+module slingshot_2d() {
+    half_spread = fork_spread / 2;
+    inner_x = half_spread - fork_width;
+    throat_floor = -max(10, throat_r * 0.55);
+    shoulder_y = throat_floor - min(18, handle_len * 0.2);
+
+    difference() {
+        union() {
+            hull() {
+                translate([-half_spread + fillet_r, fork_height - fillet_r]) circle(r = fillet_r);
+                translate([-inner_x - fillet_r, fork_height - fillet_r]) circle(r = fillet_r);
+                translate([-half_spread + fillet_r, shoulder_y]) circle(r = fillet_r);
+                translate([-inner_x - fillet_r, throat_r * 0.35]) circle(r = fillet_r);
+            }
+            hull() {
+                translate([half_spread - fillet_r, fork_height - fillet_r]) circle(r = fillet_r);
+                translate([inner_x + fillet_r, fork_height - fillet_r]) circle(r = fillet_r);
+                translate([half_spread - fillet_r, shoulder_y]) circle(r = fillet_r);
+                translate([inner_x + fillet_r, throat_r * 0.35]) circle(r = fillet_r);
+            }
+            hull() {
+                translate([-inner_x, throat_floor]) circle(r = max(fillet_r, throat_r * 0.45));
+                translate([inner_x, throat_floor]) circle(r = max(fillet_r, throat_r * 0.45));
+                translate([-(handle_width / 2 + flare), shoulder_y]) circle(r = fillet_r);
+                translate([(handle_width / 2 + flare), shoulder_y]) circle(r = fillet_r);
+                translate([-(handle_width / 2 - fillet_r), throat_floor - handle_len + fillet_r]) circle(r = fillet_r);
+                translate([(handle_width / 2 - fillet_r), throat_floor - handle_len + fillet_r]) circle(r = fillet_r);
+            }
+        }
+
+        if (slot_w > 0.5 && slot_depth > 0) {
+            for (sx = [-half_spread + fork_width / 2, half_spread - fork_width / 2]) {
+                translate([sx - slot_w / 2, fork_height - slot_depth])
+                    square([slot_w, slot_depth + 2]);
+            }
+        }
+
+        if (lanyard_d >= 2) {
+            translate([0, throat_floor - handle_len + max(12, lanyard_d * 1.5)])
+                circle(d = lanyard_d);
+        }
+    }
+}
+
+module slingshot_3d() {
+    if (bevel_size > 0.05) {
+        minkowski() {
+            linear_extrude(height = ${coreDepth.toFixed(2)}, center = true)
+                offset(r = -bevel_size)
+                    slingshot_2d();
+            sphere(r = bevel_size);
+        }
+    } else {
+        linear_extrude(height = thickness, center = true)
+            slingshot_2d();
+    }
+}
+
+module tpu_band_3d() {
+    anchor_x = ${anchorX.toFixed(2)};
+    anchor_y = ${anchorY.toFixed(2)};
+    strap_span = ${strapSpan.toFixed(2)};
+    y_pouch = anchor_y - strap_span;
+    eye_outer = ${eyeOuterR.toFixed(2)};
+    eye_inner = ${eyeInnerR.toFixed(2)};
+
+    z_shift = band_flat_bed ? (thickness / 2 + band_thick + 6) : (-thickness * 0.6 - band_draw * 0.25);
+
+    translate([0, 0, z_shift])
+    linear_extrude(height = band_thick, center = true) {
+        for (side = [-1, 1]) {
+            difference() {
+                translate([side * anchor_x, anchor_y]) circle(r = eye_outer);
+                translate([side * anchor_x, anchor_y]) circle(r = eye_inner);
+            }
+            hull() {
+                translate([side * anchor_x, anchor_y - eye_outer * 0.3])
+                    circle(r = band_width * 0.42);
+                translate([side * max(10, pouch_len * 0.42), y_pouch + 4])
+                    circle(r = band_width * 0.32);
+            }
+        }
+        hull() {
+            translate([-pouch_len / 2 + 5, y_pouch]) circle(r = band_width * 0.52);
+            translate([pouch_len / 2 - 5, y_pouch]) circle(r = band_width * 0.52);
+        }
+    }
+}
+
+slingshot_3d();
+if (include_band) {
+    color("#f59e0b") tpu_band_3d();
+}
+`;
+    }
+
+    function downloadBlob(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    document.getElementById('exportStl').addEventListener('click', () => {
+      if (!mesh) return;
+      const exporter = new STLExporter();
+      const exportGroup = new THREE.Group();
+      exportGroup.add(mesh.clone());
+      if (currentParams.bandExport && bandMesh) {
+        exportGroup.add(bandMesh.clone());
+      }
+      const buffer = exporter.parse(exportGroup, { binary: true });
+      const p = currentParams;
+      const suffix = p.bandExport ? (p.bandFlatBed ? '-tpu-band-flat' : '-tpu-band') : '';
+      downloadBlob(
+        new Blob([buffer], { type: 'application/octet-stream' }),
+        `slingshot-${p.forkSpread}spread-${p.thickness}t${suffix}.stl`
+      );
+    });
+
+    document.getElementById('exportScad').addEventListener('click', () => {
+      const p = currentParams;
+      const scad = generateOpenScad(p);
+      downloadBlob(
+        new Blob([scad], { type: 'text/plain;charset=utf-8' }),
+        `slingshot-${p.forkSpread}spread-${p.thickness}t.scad`
+      );
+    });
+
+    document.querySelectorAll('.preset-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.preset-btn').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        const preset = PRESETS[btn.dataset.preset];
+        for (const [k, v] of Object.entries(preset)) {
+          document.getElementById(k).value = v;
+        }
+        rebuild();
+      });
+    });
+
+    document.getElementById('resetBtn').addEventListener('click', () => {
+      document.querySelector('.preset-btn[data-preset="tpu95a"]').click();
+    });
+
+    document.getElementById('wireframe').addEventListener('change', (e) => {
+      if (wireMesh) wireMesh.visible = e.target.checked;
+    });
+
+    document.querySelectorAll('input[type="range"], input[type="checkbox"]').forEach((el) => {
+      if (el.id === 'wireframe') return;
+      el.addEventListener('input', () => {
+        document.querySelectorAll('.preset-btn').forEach((b) => b.classList.remove('active'));
+        rebuild();
+      });
+      el.addEventListener('change', rebuild);
+    });
+
+    document.querySelectorAll('.view-btns button').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.view-btns button').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        const d = 230;
+        const pos = {
+          iso:   [170, 120, 210],
+          front: [0, 0, d],
+          side:  [d, 0, 0],
+          top:   [0, d, 0.01]
+        }[btn.dataset.cam];
+        camera.position.set(...pos);
+        controls.target.set(0, -10, 0);
+        controls.update();
+      });
+    });
+
+    function resize() {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      camera.aspect = rect.width / rect.height;
+      camera.updateProjectionMatrix();
+      renderer.setSize(rect.width, rect.height, false);
+    }
+    window.addEventListener('resize', resize);
+    resize();
+    rebuild();
+
+    (function animate() {
+      requestAnimationFrame(animate);
+      controls.update();
+      renderer.render(scene, camera);
+    })();
+  </script>
+</body>
+</html>
